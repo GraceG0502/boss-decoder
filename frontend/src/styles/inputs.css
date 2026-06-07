@@ -1,0 +1,83 @@
+/* 统一输入框：浅蓝描边 + 白底 + 内边距 */
+
+:root {
+  --input-border: #d6e4ff;
+  --input-border-focus: #93c5fd;
+  --input-bg: #ffffff;
+  --input-radius: 12px;
+  --input-padding-x: 14px;
+  --input-padding-y: 12px;
+  --input-placeholder: #b8c0cc;
+}
+
+/* 多行输入容器 */
+.textarea-wrap {
+  border: 1px solid var(--input-border);
+  border-radius: var(--input-radius);
+  background: var(--input-bg);
+  padding: var(--input-padding-y) var(--input-padding-x);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.textarea-wrap:focus-within {
+  border-color: var(--input-border-focus);
+  box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.18);
+}
+
+.textarea-wrap .adm-text-area {
+  --placeholder-color: var(--input-placeholder);
+}
+
+.textarea-wrap .adm-text-area-element {
+  padding: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #1f2937;
+  min-height: 108px;
+}
+
+.textarea-wrap--sm .adm-text-area-element {
+  min-height: 72px;
+}
+
+.textarea-wrap .adm-text-area-element::placeholder {
+  color: var(--input-placeholder);
+}
+
+.textarea-wrap .adm-text-area-count {
+  padding-top: 8px;
+  padding-right: 2px;
+  margin: 0;
+  font-size: 12px;
+  color: #9ca3af;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 单行输入 */
+.input-box {
+  width: 100%;
+  height: 44px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--input-radius);
+  padding: 0 var(--input-padding-x);
+  font-size: 14px;
+  outline: none;
+  background: var(--input-bg);
+  color: #1f2937;
+  font-family: inherit;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.input-box::placeholder {
+  color: var(--input-placeholder);
+}
+
+.input-box:focus {
+  border-color: var(--input-border-focus);
+  box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.18);
+}
+
+.input-box:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

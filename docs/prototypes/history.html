@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>历史记录 — 老板到底啥意思（原型）</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <!-- 原型: docs/prototypes/history.html (P03) -->
+</head>
+<body>
+  <div class="phone-shell">
+    <nav class="navbar">
+      <button type="button" class="nav-back" onclick="location.href='index.html'">← 返回</button>
+      <span class="nav-title">历史记录</span>
+      <button type="button" class="nav-action" onclick="location.href='index.html'">新分析</button>
+    </nav>
+
+    <div id="list-wrap"></div>
+
+    <div class="empty-state hidden" id="empty">
+      <p>还没有分析记录</p>
+      <button type="button" class="btn-gradient" style="max-width:200px;margin:0 auto" onclick="location.href='index.html'">去分析</button>
+    </div>
+
+    <button type="button" class="btn-text-danger hidden" id="clear-all">清空全部历史</button>
+  </div>
+
+  <div class="modal-backdrop hidden" id="modal">
+    <div class="modal">
+      <h3 id="modal-title">确认删除</h3>
+      <p id="modal-msg">确定删除这条记录吗？</p>
+      <div class="modal-actions">
+        <button type="button" class="modal-cancel" id="modal-cancel">取消</button>
+        <button type="button" class="modal-confirm" id="modal-confirm">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/common.js"></script>
+  <script>
+    BossDecoder.seedHistoryIfEmpty();
+
+    let pendingDeleteId = null;
+    let clearAllMode = false;
+
+    function renderList() {
+      const list = BossDecoder.getHistory().filter((r) => !r.result.refused);
+      const wrap = document.getElementById('list-wrap');
+      const empty = document.getElementById('empty');
+      const clearBtn = document.getElementById('clear-all');
+
+      if (list.length === 0) {
+        wrap.innerHTML = '';
+        empty.classList.remove('hidden');
+        clearBtn.classList.add('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      clearBtn.classList.remove('hidden');
+
+      wrap.innerHTML = list
+        .map((r) => {
+          const level = r.result.risk_level || 'medium';
+          return (
+            '<div class="history-item" data-id="' +
+            r.id +
+            '">' +
+            '<button type="button" class="history-delete" data-delete="' +
+            r.id +
+            '">删除</button>' +
+            '<div class="history-meta">' +
+            '<span class="risk-dot ' +
+            level +
+            '"></span>' +
+            '<span class="history-risk-label">' +
+            BossDecoder.RISK_LABELS[level] +
+            '</span>' +
+            '<span class="history-time">' +
+            BossDecoder.formatTime(r.created_at) +
+            '</span>' +
+            '</div>' +
+            '<div class="history-summary">' +
+            escapeHtml(BossDecoder.summarizeConversation(r.request.conversation)) +
+            '</div>' +
+            '</div>'
+          );
+        })
+        .join('');
+    }
+
+    function escapeHtml(s) {
+      const d = document.createElement('div');
+      d.textContent = s;
+      return d.innerHTML;
+    }
+
+    function showModal(title, msg, onConfirm) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-msg').textContent = msg;
+      document.getElementById('modal').classList.remove('hidden');
+      document.getElementById('modal-confirm').onclick = () => {
+        document.getElementById('modal').classList.add('hidden');
+        onConfirm();
+      };
+    }
+
+    document.getElementById('modal-cancel').onclick = () => {
+      document.getElementById('modal').classList.add('hidden');
+      pendingDeleteId = null;
+      clearAllMode = false;
+    };
+
+    document.getElementById('list-wrap').addEventListener('click', (e) => {
+      const del = e.target.closest('[data-delete]');
+      if (del) {
+        e.stopPropagation();
+        pendingDeleteId = del.dataset.delete;
+        showModal('确认删除', '确定删除这条记录吗？', () => {
+          const list = BossDecoder.getHistory().filter((r) => r.id !== pendingDeleteId);
+          BossDecoder.saveHistory(list);
+          pendingDeleteId = null;
+          renderList();
+          BossDecoder.showToast('已删除');
+        });
+        return;
+      }
+
+      const item = e.target.closest('.history-item');
+      if (item) {
+        location.href = 'result.html?id=' + encodeURIComponent(item.dataset.id);
+      }
+    });
+
+    document.getElementById('clear-all').addEventListener('click', () => {
+      showModal('清空历史', '确定清空全部历史记录吗？此操作不可恢复。', () => {
+        BossDecoder.saveHistory([]);
+        renderList();
+        BossDecoder.showToast('已清空');
+      });
+    });
+
+    renderList();
+  </script>
+</body>
+</html>

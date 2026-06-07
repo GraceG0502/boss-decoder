@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>老板到底啥意思 — 首页（原型）</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <!--
+    原型: docs/prototypes/index.html (P01)
+    真实 API: POST /api/v1/analyze
+    生产: React + Ant Design Mobile Picker/TextArea
+  -->
+</head>
+<body>
+  <div class="phone-shell">
+    <header class="page-header">
+      <div class="header-top">
+        <button type="button" class="history-link" onclick="location.href='history.html'">历史记录</button>
+      </div>
+      <div class="hero">
+        <h1>老板到底啥意思</h1>
+        <p>搞懂真实意图，工作少走弯路 😉</p>
+        <div class="hero-deco" aria-hidden="true">
+          <div class="deco-bubble">?!</div>
+          <div class="deco-star">★</div>
+        </div>
+      </div>
+    </header>
+
+    <section class="section-card">
+      <div class="section-title">
+        <span class="section-icon icon-briefcase">💼</span>
+        工作背景
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="department">部门</label>
+          <select id="department">
+            <option value="">选填</option>
+            <option value="产品部" selected>产品部</option>
+            <option value="技术部">技术部</option>
+            <option value="运营部">运营部</option>
+            <option value="市场部">市场部</option>
+            <option value="销售部">销售部</option>
+            <option value="人力资源部">人力资源部</option>
+            <option value="财务部">财务部</option>
+            <option value="其他">其他</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="position">职位</label>
+          <select id="position">
+            <option value="">选填</option>
+            <option value="实习生">实习生</option>
+            <option value="专员">专员</option>
+            <option value="主管">主管</option>
+            <option value="经理" selected>经理</option>
+            <option value="总监">总监</option>
+            <option value="其他">其他</option>
+          </select>
+        </div>
+      </div>
+      <div class="field field-full">
+        <label for="culture">公司文化</label>
+        <select id="culture" required>
+          <option value="unknown">不太确定</option>
+          <option value="wolf">狼性文化</option>
+          <option value="gentle">温和协作</option>
+          <option value="bureaucratic">体制官僚</option>
+          <option value="startup">创业扁平</option>
+          <option value="foreign">外企规范</option>
+          <option value="traditional">传统家族/民企</option>
+          <option value="internet" selected>互联网大厂</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="section-card">
+      <div class="section-title">
+        <span class="section-icon icon-chat">💬</span>
+        对话内容
+      </div>
+
+      <div class="field-block">
+        <div class="field-block-header">
+          <label for="conversation">输入聊天记录</label>
+          <span class="tag tag-required">必填</span>
+        </div>
+        <textarea
+          id="conversation"
+          maxlength="1000"
+          placeholder="老板：这个需求你先再看看吧&#10;我：好的，哪里需要调整吗？&#10;老板：你自己先判断一下"
+        ></textarea>
+        <div class="char-count"><span id="conv-count">0</span>/1000</div>
+      </div>
+
+      <div class="field-block">
+        <div class="field-block-header">
+          <label for="focus">你想知道什么</label>
+          <span class="tag tag-optional">选填</span>
+        </div>
+        <textarea id="focus" class="short" maxlength="500" placeholder="示例：老板是不是不满意？我该怎么回复？这是不是在暗示我做错了？"></textarea>
+        <div class="char-count"><span id="focus-count">0</span>/500</div>
+        <div class="quick-tags" id="quick-tags">
+          <button type="button" class="chip" data-text="老板是不是不满意？">老板是不是不满意？</button>
+          <button type="button" class="chip" data-text="我该怎么回复？">我该怎么回复？</button>
+          <button type="button" class="chip" data-text="这是不是在暗示我做错了？">这是不是在暗示我做错了？</button>
+          <button type="button" class="chip" data-text="这是在甩锅吗？">这是在甩锅吗？</button>
+          <button type="button" class="chip" data-text="我需要再确认什么？">我需要再确认什么？</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="cta-wrap">
+      <button type="button" class="btn-gradient" id="analyze-btn" disabled>
+        <span>✨</span> 一键分析
+      </button>
+    </div>
+  </div>
+
+  <div class="loading-overlay hidden" id="loading">
+    <div class="spinner"></div>
+    <p style="color:#6b7280;font-size:14px;">正在分析对话…</p>
+  </div>
+
+  <script src="assets/common.js"></script>
+  <script>
+    BossDecoder.seedHistoryIfEmpty();
+
+    const convEl = document.getElementById('conversation');
+    const focusEl = document.getElementById('focus');
+    const analyzeBtn = document.getElementById('analyze-btn');
+    const convCount = document.getElementById('conv-count');
+    const focusCount = document.getElementById('focus-count');
+    const loading = document.getElementById('loading');
+
+    function updateCounts() {
+      convCount.textContent = convEl.value.length;
+      focusCount.textContent = focusEl.value.length;
+      analyzeBtn.disabled = !convEl.value.trim();
+    }
+
+    convEl.addEventListener('input', updateCounts);
+    focusEl.addEventListener('input', updateCounts);
+
+    document.getElementById('quick-tags').addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip');
+      if (!chip) return;
+      const text = chip.dataset.text;
+      focusEl.value = focusEl.value ? focusEl.value + ' ' + text : text;
+      updateCounts();
+    });
+
+    analyzeBtn.addEventListener('click', async () => {
+      if (!convEl.value.trim()) {
+        BossDecoder.showToast('请先输入对话记录');
+        return;
+      }
+
+      const request = {
+        department: document.getElementById('department').value || null,
+        position: document.getElementById('position').value || null,
+        company_culture: document.getElementById('culture').value,
+        conversation: convEl.value.trim(),
+        user_focus: focusEl.value.trim() || null,
+      };
+
+      const preCheck = BossDecoder.validateConversation(request.conversation);
+      if (!preCheck.ok) {
+        BossDecoder.showToast(preCheck.message, 2800);
+        return;
+      }
+
+      loading.classList.remove('hidden');
+      analyzeBtn.disabled = true;
+
+      const result = await BossDecoder.mockAnalyze(request);
+
+      const record = {
+        id: BossDecoder.uuid(),
+        created_at: new Date().toISOString(),
+        request,
+        result,
+        follow_ups: [],
+      };
+
+      sessionStorage.setItem('last-analysis', JSON.stringify(record));
+
+      if (!result.refused) {
+        BossDecoder.addHistoryRecord(record);
+      }
+
+      loading.classList.add('hidden');
+      window.location.href = 'result.html?id=' + encodeURIComponent(record.id);
+    });
+
+    updateCounts();
+  </script>
+</body>
+</html>

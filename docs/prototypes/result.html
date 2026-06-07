@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>分析结果 — 老板到底啥意思（原型）</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <!--
+    原型: docs/prototypes/result.html (P02)
+    真实 API: POST /api/v1/analyze, POST /api/v1/follow-up
+  -->
+</head>
+<body>
+  <div class="phone-shell page-with-disclaimer page-with-followup" id="page">
+    <nav class="navbar">
+      <button type="button" class="nav-back" onclick="location.href='index.html'">← 返回</button>
+      <span class="nav-title">分析结果</span>
+      <button type="button" class="nav-action" onclick="location.href='history.html'">历史</button>
+    </nav>
+
+    <div id="loading-state">
+      <div class="risk-banner medium" style="opacity:0.6">
+        <div class="skeleton h-lg" style="width:100%;height:56px;margin:0"></div>
+      </div>
+      <div class="result-card"><div class="skeleton h-md"></div></div>
+      <div class="result-card"><div class="skeleton h-md"></div></div>
+      <div class="result-card"><div class="skeleton h-md"></div></div>
+    </div>
+
+    <div id="refusal-state" class="hidden">
+      <div class="refusal-box">
+        <div class="icon">⚠️</div>
+        <p id="refusal-message"></p>
+        <button type="button" class="btn-gradient" style="max-width:240px;margin:0 auto" onclick="location.href='index.html'">返回修改</button>
+      </div>
+    </div>
+
+    <div id="result-state" class="hidden">
+      <p class="meta-time" id="meta-time"></p>
+
+      <div class="risk-banner medium" id="risk-banner">
+        <div class="risk-level" id="risk-level">中</div>
+        <div class="risk-reason" id="risk-reason"></div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-card-header">
+          <div class="result-card-title">
+            <span class="result-card-icon icon-translate">译</span>
+            直白翻译
+          </div>
+        </div>
+        <div class="result-body" id="literal"></div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-card-header">
+          <div class="result-card-title">
+            <span class="result-card-icon icon-meaning">潜</span>
+            潜在含义
+          </div>
+        </div>
+        <div class="result-body"><ul id="meanings"></ul></div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-card-header">
+          <div class="result-card-title">
+            <span class="result-card-icon icon-suggest">议</span>
+            建议回复
+          </div>
+          <button type="button" class="btn-copy" id="copy-btn">一键复制</button>
+        </div>
+        <div class="result-body" id="suggested"></div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-card-header">
+          <div class="result-card-title">
+            <span class="result-card-icon icon-avoid">禁</span>
+            不建议回复
+          </div>
+        </div>
+        <div class="result-body"><ul id="not-suggested"></ul></div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-card-header">
+          <div class="result-card-title">
+            <span class="result-card-icon icon-question">问</span>
+            可以追问
+          </div>
+        </div>
+        <div class="result-body"><ul id="follow-up-qs"></ul></div>
+      </div>
+
+      <div style="padding:0 16px 8px">
+        <button type="button" class="btn-outline" onclick="location.href='index.html'">再分析一次</button>
+      </div>
+    </div>
+
+    <div class="followup-bar hidden" id="followup-bar">
+      <div class="followup-inner">
+        <input type="text" id="followup-input" placeholder="针对结果继续追问…" maxlength="200">
+        <button type="button" id="followup-send">发送</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="disclaimer-bar" id="disclaimer">
+    基于文本的沟通辅助分析，非读心，非对真实想法的准确判断。
+  </footer>
+
+  <script src="assets/common.js"></script>
+  <script>
+    let currentRecord = null;
+    let followUpCount = 0;
+    const MAX_FOLLOW_UPS = 3;
+
+    function getRecordFromUrl() {
+      const id = new URLSearchParams(location.search).get('id');
+      if (id) {
+        const fromHistory = BossDecoder.getHistory().find((r) => r.id === id);
+        if (fromHistory) return fromHistory;
+      }
+      try {
+        return JSON.parse(sessionStorage.getItem('last-analysis') || 'null');
+      } catch {
+        return null;
+      }
+    }
+
+    function renderList(el, items) {
+      el.innerHTML = items.map((t) => '<li>' + escapeHtml(t) + '</li>').join('');
+    }
+
+    function escapeHtml(s) {
+      const d = document.createElement('div');
+      d.textContent = s;
+      return d.innerHTML;
+    }
+
+    function renderResult(record) {
+      document.getElementById('loading-state').classList.add('hidden');
+
+      if (record.result.refused) {
+        document.getElementById('refusal-state').classList.remove('hidden');
+        document.getElementById('refusal-message').textContent = record.result.message;
+        document.getElementById('followup-bar').classList.add('hidden');
+        document.getElementById('page').classList.remove('page-with-followup');
+        return;
+      }
+
+      const r = record.result;
+      document.getElementById('result-state').classList.remove('hidden');
+      document.getElementById('followup-bar').classList.remove('hidden');
+      document.getElementById('meta-time').textContent = BossDecoder.formatTime(record.created_at);
+
+      const banner = document.getElementById('risk-banner');
+      banner.className = 'risk-banner ' + r.risk_level;
+      document.getElementById('risk-level').textContent = BossDecoder.RISK_LABELS[r.risk_level] || '中';
+      document.getElementById('risk-reason').textContent = r.risk_reason;
+      document.getElementById('literal').textContent = r.literal_translation;
+      renderList(document.getElementById('meanings'), r.potential_meanings);
+      document.getElementById('suggested').textContent = r.suggested_reply;
+      renderList(document.getElementById('not-suggested'), r.not_suggested_replies);
+      renderList(document.getElementById('follow-up-qs'), r.follow_up_questions);
+
+      followUpCount = (record.follow_ups || []).length;
+
+      document.getElementById('copy-btn').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(r.suggested_reply);
+          BossDecoder.showToast('已复制到剪贴板');
+        } catch {
+          BossDecoder.showToast('复制失败，请手动选择文本');
+        }
+      };
+    }
+
+    document.getElementById('followup-send').addEventListener('click', async () => {
+      const input = document.getElementById('followup-input');
+      const q = input.value.trim();
+      if (!q) {
+        BossDecoder.showToast('请输入追问内容');
+        return;
+      }
+      if (followUpCount >= MAX_FOLLOW_UPS) {
+        BossDecoder.showToast('追问次数已达上限，请发起新分析');
+        return;
+      }
+
+      const btn = document.getElementById('followup-send');
+      btn.disabled = true;
+      btn.textContent = '…';
+
+      // Mock: POST /api/v1/follow-up
+      await new Promise((r) => setTimeout(r, 900));
+
+      const answer =
+        '针对「' +
+        q +
+        '」：从现有文本看，尚无法确定单一结论。建议结合后续老板反馈再判断；如需回复，可优先用澄清式问法确认优先级与期望。';
+
+      const ul = document.getElementById('follow-up-qs');
+      const li = document.createElement('li');
+      li.innerHTML = '<strong>你的追问：</strong>' + escapeHtml(q) + '<br><span style="color:#6b7280">' + escapeHtml(answer) + '</span>';
+      ul.appendChild(li);
+
+      currentRecord.follow_ups = currentRecord.follow_ups || [];
+      currentRecord.follow_ups.push({ question: q, answer });
+      followUpCount++;
+
+      const list = BossDecoder.getHistory();
+      const idx = list.findIndex((r) => r.id === currentRecord.id);
+      if (idx >= 0) {
+        list[idx] = currentRecord;
+        BossDecoder.saveHistory(list);
+      }
+
+      input.value = '';
+      btn.disabled = false;
+      btn.textContent = '发送';
+      BossDecoder.showToast('已追加追问回复');
+    });
+
+    (async function init() {
+      await new Promise((r) => setTimeout(r, 400));
+      currentRecord = getRecordFromUrl();
+      if (!currentRecord) {
+        window.location.href = 'index.html';
+        return;
+      }
+      renderResult(currentRecord);
+    })();
+  </script>
+</body>
+</html>

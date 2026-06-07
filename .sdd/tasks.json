@@ -1,0 +1,386 @@
+{
+  "project": "职场沟通分析助手",
+  "project_type": "mobile",
+  "created": "2026-06-07",
+  "source_files": {
+    "prd": "docs/PRD.md",
+    "plan": "docs/Plan.md",
+    "api_contracts": "docs/api-contracts.md"
+  },
+  "external_services": [
+    {
+      "name": "DeepSeek LLM",
+      "required": true,
+      "config_keys": [
+        "DEEPSEEK_API_KEY",
+        "DEEPSEEK_BASE_URL",
+        "DEEPSEEK_MODEL",
+        "LLM_MOCK"
+      ],
+      "tester_access_required": "用户已提供 Key（backend/.env）；调用额度由用户账户承担",
+      "fallback_allowed": true,
+      "status": "configured"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T-001",
+      "title": "前端工程脚手架初始化（ADM H5）",
+      "type": "frontend",
+      "description": "在 frontend/ 初始化 Vite + React 18 + TypeScript + Ant Design Mobile 5 工程。配置 react-router-dom v6 路由骨架（/ 首页、/result 结果页、/history 历史页）、Zustand store 目录、Axios API 实例、ESLint/Prettier/tsc/build 脚本。配置 vite.config.ts 将 /api 代理到 http://127.0.0.1:8099；frontend/.env 设置 VITE_API_BASE_URL=/api、VITE_USE_MOCK=true。开发服务器端口 5199。创建 pages/、components/、services/、stores/、mocks/ 目录骨架与占位页面，不含业务 Mock 实现。移动端视口适配 390×844。",
+      "source_feature": "Plan.md 阶段1-步骤1",
+      "acceptanceCriteria": [
+        "frontend/ 目录存在，执行 npm run dev 后可在手机浏览器或开发者工具 390×844 视口访问页面",
+        "浏览器访问 / 显示首页占位、/result 显示结果页占位、/history 显示历史页占位，三页可互相路由跳转",
+        "页面整体为粉紫渐变移动端 H5 风格壳层，与 docs/prototypes/ 视觉方向一致"
+      ],
+      "technicalChecks": [
+        "npm run type-check 通过",
+        "npm run lint 通过",
+        "npm run build 通过",
+        "frontend/vite.config.ts 中 server.port=5199 且 server.proxy['/api'] 指向 http://127.0.0.1:8099",
+        "frontend/.env 中 VITE_API_BASE_URL=/api（相对路径，禁止写完整 URL 避免 CORS）",
+        "frontend/.env 中 VITE_USE_MOCK=true",
+        "路由 /、/result、/history 已在 react-router-dom 中注册"
+      ],
+      "frontendIntegration": {
+        "required": false,
+        "pages": [],
+        "services": [],
+        "realApiEndpoints": [],
+        "mockExitCriteria": []
+      },
+      "externalServices": [],
+      "dependencies": [],
+      "priority": 1,
+      "rules_files": [],
+      "status": "passed",
+      "developer_id": null,
+      "tester_id": null,
+      "retry_count": 0,
+      "blocked": false,
+      "notes": "",
+      "user_gate": false
+    },
+    {
+      "id": "T-002",
+      "title": "P01 首页 Mock 实现",
+      "type": "frontend",
+      "description": "实现 pages/HomePage（路由 /）及 WorkBackgroundCard、ConversationInputCard、FocusQuickTags、GradientButton、PageHeader 等组件。UI 对齐 docs/prototypes/index.html 与 .sdd/tmp/home-page-design-ref.png：粉紫渐变背景、白卡片、标题「老板到底啥意思」、部门/职位 Picker、公司文化必选（默认「不太确定」）、对话 TextArea（0/1000）、关注点 TextArea（0/500）与快捷标签、一键分析按钮。实现 services/analyze.ts Mock 层与 mocks/analyze.ts，Mock POST /api/v1/analyze 返回 api-contracts.md 格式 AnalyzeResult；支持 Loading 态后跳转 /result。空对话按钮 disabled + Toast「请先输入对话记录」。严禁调用真实后端。",
+      "source_feature": "F01,F02,F03,F10 / P01",
+      "acceptanceCriteria": [
+        "用户在首页看到粉紫渐变背景、工作背景卡片（部门/职位/公司文化）、对话输入区与关注点输入区，布局与 docs/prototypes/index.html 一致",
+        "用户未输入对话时，「一键分析」按钮为灰色不可点击；尝试点击时看到 Toast 提示请先输入对话",
+        "用户填写对话并选择公司文化后点击「一键分析」，页面出现 Loading 后跳转到结果页 /result",
+        "用户点击右上角「历史记录」入口，页面跳转到 /history"
+      ],
+      "technicalChecks": [
+        "npm run type-check 通过",
+        "npm run lint 通过",
+        "npm run build 通过",
+        "Mock analyze 响应字段与 api-contracts.md POST /api/v1/analyze 成功响应完全一致",
+        "VITE_USE_MOCK=true 时不发起真实后端请求",
+        "公司文化默认值为 unknown；对话上限 1000 字、关注点上限 500 字",
+        "固定高度容器预留 ≥20% 缓冲，390×844 视口下文字不被垂直截断"
+      ],
+      "frontendIntegration": {
+        "required": false,
+        "pages": ["/"],
+        "services": ["services/analyze.ts"],
+        "realApiEndpoints": [],
+        "mockExitCriteria": []
+      },
+      "externalServices": [],
+      "dependencies": ["T-001"],
+      "priority": 2,
+      "rules_files": [],
+      "status": "passed",
+      "developer_id": null,
+      "tester_id": null,
+      "retry_count": 0,
+      "blocked": false,
+      "notes": "",
+      "user_gate": false
+    },
+    {
+      "id": "T-003",
+      "title": "P02 分析结果页 Mock 实现",
+      "type": "frontend",
+      "description": "实现 pages/ResultPage（路由 /result）及 RiskBanner、ResultCoachCard、CopyButton、FollowUpBar、DisclaimerBar 组件。展示六维分析结果（风险等级、直白翻译、潜在含义、建议回复、不建议回复、可追问问题）、Loading 态、拒答态（RefusalResult）。实现 Mock follow-up 在 mocks/followUp.ts，底部追问输入最多 3 轮，第 4 轮提示「请发起新分析」。一键复制建议回复 + Toast。底部固定免责声明不可关闭。提供「再分析」回 / 与「历史记录」入口。严禁调用真实后端。",
+      "source_feature": "F04,F05,F06,F07,F10 / P02",
+      "acceptanceCriteria": [
+        "用户从首页分析完成后进入结果页，顶部看到带颜色风险条的风险等级与理由，下方六块圆角卡片分别展示直白翻译、潜在含义、建议回复、不建议回复、可追问问题",
+        "用户点击「一键复制」后看到复制成功 Toast，建议回复已写入剪贴板",
+        "用户在底部追问区输入问题并发送，本页追加显示追问回答；连续追问 3 次后第 4 次看到已达上限提示",
+        "页面底部始终可见固定免责声明「基于文本的沟通辅助分析，非读心，非对真实想法的准确判断」",
+        "用户输入非对话或辱骂类内容（Mock 拒答分支）时，结果页展示拒答文案而非六维卡片"
+      ],
+      "technicalChecks": [
+        "npm run type-check 通过",
+        "npm run lint 通过",
+        "npm run build 通过",
+        "Mock 结果与追问响应符合 api-contracts.md AnalyzeResult、RefusalResult、FollowUpResponse 类型",
+        "RiskBanner 左侧 4px 风险色条与 docs/prototypes/result.html 签名细节一致",
+        "VITE_USE_MOCK=true 时不发起真实后端请求",
+        "追问 round 1–3 可发送，round>3 前端拦截并提示"
+      ],
+      "frontendIntegration": {
+        "required": false,
+        "pages": ["/result"],
+        "services": ["services/analyze.ts", "services/followUp.ts"],
+        "realApiEndpoints": [],
+        "mockExitCriteria": []
+      },
+      "externalServices": [],
+      "dependencies": ["T-002"],
+      "priority": 3,
+      "rules_files": [],
+      "status": "passed",
+      "developer_id": null,
+      "tester_id": null,
+      "retry_count": 0,
+      "blocked": false,
+      "notes": "免责声明随内容滚动展示（用户要求取消底部白底悬浮）。拒答态通过校验失败跳转结果页。",
+      "user_gate": false
+    },
+    {
+      "id": "T-004",
+      "title": "P03 历史记录页 Mock 实现",
+      "type": "frontend",
+      "description": "实现 pages/HistoryPage（路由 /history）及 HistoryListItem 组件。实现 stores/history.ts 读写 localStorage 键 boss-decoder-history，结构符合 api-contracts.md AnalysisRecord；FIFO 最多 50 条；拒答记录不入库。预置 2 条 seed 数据便于演示。支持点击条目进入 /result 只读回看、左滑/长按删除单条（二次确认）、清空全部、「新分析」回 /。分析成功时由结果页或首页流程调用 historyStore.add。完成 P01→P02→P03 全 Mock 主路径串联。",
+      "source_feature": "F08,F09 / P03",
+      "acceptanceCriteria": [
+        "用户进入历史记录页，按时间倒序看到分析记录列表，每条显示时间、风险等级与对话摘要前 30 字",
+        "用户点击某条历史记录，进入结果页以只读方式回看完整六维分析与追问记录",
+        "用户左滑或长按删除某条记录并确认后，该条从列表消失；点击「清空全部」并二次确认后列表为空",
+        "用户完成一次新分析后，历史列表顶部新增一条记录；列表超过 50 条时最旧记录被自动移除",
+        "用户从首页填写对话 → 一键分析 → 查看结果 → 复制/追问 → 进入历史回看，全流程在 Mock 模式下无阻塞"
+      ],
+      "technicalChecks": [
+        "npm run type-check 通过",
+        "npm run lint 通过",
+        "npm run build 通过",
+        "localStorage 键 boss-decoder-history，AnalysisRecord 结构与 api-contracts.md 一致",
+        "拒答记录（refused: true）不写入历史",
+        "FIFO 50 条上限逻辑有单元测试或 store 层测试",
+        "VITE_USE_MOCK=true 时不发起真实后端请求",
+        "Mock 主路径 P01→P02→P03 可完整走通"
+      ],
+      "frontendIntegration": {
+        "required": false,
+        "pages": ["/history"],
+        "services": ["stores/history.ts"],
+        "realApiEndpoints": [],
+        "mockExitCriteria": []
+      },
+      "externalServices": [],
+      "dependencies": ["T-003"],
+      "priority": 4,
+      "rules_files": [],
+      "status": "passed",
+      "developer_id": null,
+      "tester_id": null,
+      "retry_count": 0,
+      "blocked": false,
+      "notes": "历史页含 2 条 seed、左滑删除、清空全部、只读回看。分析成功写入 localStorage，拒答不入库。待用户门禁验收 Mock 全流程。",
+      "user_gate": true
+    },
+    {
+      "id": "T-005",
+      "title": "后端基础设施 B00（PyCore + Health + CORS + Config）",
+      "type": "backend",
+      "description": "在 backend/ 基于 pycore 脚手架初始化 FastAPI 项目。backend/src/main.py 使用 pycore.api.APIServer，禁止重写 config/server/logger。实现 backend/src/core/config.py 基于 ConfigManager 加载 .env（DEEPSEEK_API_KEY、DEEPSEEK_BASE_URL、DEEPSEEK_MODEL、LLM_MOCK、CORS_ORIGINS）。注册 CORS 中间件（开发含 http://localhost:5199）。实现 GET /health 返回 status/version/llm_mode。复制 pyproject.toml 工具链配置。本项目 MVP 无服务端持久化，不初始化数据库。端口 8099。",
+      "source_feature": "B00",
+      "acceptanceCriteria": [
+        "backend/src/main.py 使用 pycore.api.APIServer，未自行重写 FastAPI 实例或 logger",
+        "backend/src/core/config.py 使用 pycore.core.ConfigManager，敏感配置从 backend/.env 读取，代码中无硬编码密钥",
+        "GET /health 返回 HTTP 200，data 含 status=ok、version、llm_mode（无 Key 或 LLM_MOCK=true 时为 mock）",
+        "CORS 中间件已注册，允许前端 http://localhost:5199 跨域访问"
+      ],
+      "technicalChecks": [
+        "$PY -m ruff check backend/src backend/tests 通过",
+        "$PY -m mypy backend/src backend/tests 通过",
+        "$PY -m pytest backend/tests 通过",
+        "cd backend && PYTHONPATH=.. $PY -m uvicorn src.main:app --host 127.0.0.1 --port 8099 可短时启动",
+        "GET http://127.0.0.1:8099/health 返回 200 且响应格式符合 api-contracts.md",
+        "pycore/ 未被纳入项目业务代码质量门禁",
+        "httpx 调用外部服务时必须 trust_env=False（在后续 LLM 客户端中强制）",
+        "真实密钥只写入 backend/.env，不得写入 PRD/Plan/tasks.json"
+      ],
+      "frontendIntegration": {
+        "required": false,
+        "pages": [],
+        "services": [],
+        "realApiEndpoints": ["/health"],
+        "mockExitCriteria": []
+      },
+      "externalServices": ["DeepSeek LLM"],
+      "dependencies": ["T-004"],
+      "priority": 5,
+      "rules_files": [
+        "dev-standards/backend-dev.md",
+        "dev-standards/backend-layers.md"
+      ],
+      "status": "passed",
+      "developer_id": null,
+      "tester_id": null,
+      "retry_count": 0,
+      "blocked": false,
+      "notes": "main.py + config + GET /health（含 llm_mode）。pytest 2 passed。启动前确认 8099 端口未被占用。",
+      "user_gate": false
+    },
+    {
+      "id": "T-006",
+      "title": "分析功能闭环（校验 + Analyze API + 前端切真实）",
+      "type": "integration",
+      "description": "实现 backend/src/services/validator.py（空输入、非对话启发式、辱骂/违法关键词拒答）、backend/src/services/analyze.py、backend/src/integrations/deepseek.py（httpx trust_env=False）、backend/src/mock/analyze_mock.py（LLM_MOCK 或 Key 缺失降级）、backend/src/api/routes/analyze.py POST /api/v1/analyze。前端将 services/analyze.ts 在 VITE_USE_MOCK=false 时切真实 API；保持拒答态与 Loading 展示。分析成功写入 localStorage 历史；拒答不入库。任务内完成 VITE_USE_MOCK=false 前后端联调验收。",
+      "source_feature": "F03,F10,F11 / B01,B02,B04",
+      "acceptanceCriteria": [
+        "用户在首页粘贴真实格式对话并点击「一键分析」，页面 Loading 后展示结果页六维分析内容，网络请求命中真实后端 /api/v1/analyze（非 Mock 文件）",
+        "用户输入明显非对话文本（如单字「测试」）点击分析，结果页展示拒答文案「这看起来不是一段对话记录…」，不展示六维卡片",
+        "用户输入含辱骂内容点击分析，结果页展示拒答文案，不展示六维卡片",
+        "分析成功后历史记录页新增一条记录；拒答记录不进入历史列表",
+        "页面不展示 [Mock] 标识或 Mock-only 提示文案"
+      ],
+      "technicalChecks": [
+        "$PY -m ruff check backend/src backend/tests 通过",
+        "$PY -m mypy backend/src backend/tests 通过",
+        "$PY -m pytest backend/tests 通过（覆盖 validator 拒答、JSON 解析、Mock 降级路径）",
+        "POST /api/v1/analyze 响应格式与 api-contracts.md 完全一致（200 成功、422 拒答、400 参数错误、503 LLM 不可用）",
+        "httpx 调用 DeepSeek 必须 trust_env=False",
+        "frontend/vite.config.ts 已配置 /api 代理到 8099；VITE_API_BASE_URL=/api",
+        "VITE_USE_MOCK=false 时 analyze 请求命中真实后端，不走 frontend/src/mocks/*",
+        "DeepSeek Key 未提供时仅 Mock/fallback 验收，GET /health llm_mode=mock，测试报告不得宣称真实 LLM 联调通过",
+        "必要服务 Key 只存在于 backend/.env，未硬编码进代码",
+        "外部服务调用失败时有清晰错误处理与日志，不得静默吞错"
+      ],
+      "frontendIntegration": {
+        "required": true,
+        "pages": ["/", "/result"],
+        "services": ["services/analyze.ts"],
+        "realApiEndpoints": ["POST /api/v1/analyze"],
+        "mockExitCriteria": [
+          "VITE_USE_MOCK=false 时 HomePage 调用真实 POST /api/v1/analyze",
+          "ResultPage 展示真实 API 返回的 AnalyzeResult 或 RefusalResult",
+          "页面无 [Mock] 残留文案",
+          "分析成功触发 historyStore.add，拒答不写入历史"
+        ]
+      },
+      "externalServices": ["DeepSeek LLM"],
+      "dependencies": ["T-005"],
+      "priority": 6,
+      "rules_files": [
+        "dev-standards/backend-dev.md",
+        "dev-standards/backend-layers.md",
+        "dev-standards/backend-plugin.md"
+      ],
+      "status": "passed",
+      "developer_id": null,
+      "tester_id": null,
+      "retry_count": 0,
+      "blocked": false,
+      "notes": "POST /api/v1/analyze 已实现；LLM_MOCK 降级；前端 VITE_USE_MOCK=false。pytest 11 passed。真实 DeepSeek 未验收（无 Key）。",
+      "user_gate": true
+    },
+    {
+      "id": "T-007",
+      "title": "追问功能闭环（Follow-up API + 前端切真实）",
+      "type": "integration",
+      "description": "实现 backend/src/services/follow_up.py、backend/src/api/routes/follow_up.py POST /api/v1/follow-up。校验 round 1–3，超限返回 400。LLM 生成 answer 与可选 updated_follow_up_questions；Key 缺失走 Mock 降级。前端将 services/followUp.ts 在 VITE_USE_MOCK=false 时切真实 API；追问回答追加展示并更新 historyStore 中 follow_ups。任务内完成 VITE_USE_MOCK=false 前后端联调验收。",
+      "source_feature": "F06,F12 / B03",
+      "acceptanceCriteria": [
+        "用户在结果页底部输入追问并发送，页面追加显示追问回答，网络请求命中真实后端 /api/v1/follow-up",
+        "用户对同一份分析连续追问 3 次均可获得回答；第 4 次发送时看到「追问次数已达上限」类提示",
+        "追问记录在历史回看时可看到已保存的问答内容",
+        "页面不展示 [Mock] 标识或 Mock-only 提示文案"
+      ],
+      "technicalChecks": [
+        "$PY -m ruff check backend/src backend/tests 通过",
+        "$PY -m mypy backend/src backend/tests 通过",
+        "$PY -m pytest backend/tests 通过（覆盖 round 校验、Mock 降级、LLM 失败处理）",
+        "POST /api/v1/follow-up 响应格式与 api-contracts.md 完全一致",
+        "httpx 调用 DeepSeek 必须 trust_env=False",
+        "VITE_USE_MOCK=false 时 follow-up 请求命中真实后端，不走 frontend/src/mocks/*",
+        "DeepSeek Key 未提供时仅 Mock/fallback 验收，测试报告不得宣称真实 LLM 联调通过",
+        "必要服务 Key 只存在于 backend/.env，未硬编码进代码",
+        "外部服务调用失败时有清晰错误处理与日志，不得静默吞错"
+      ],
+      "frontendIntegration": {
+        "required": true,
+        "pages": ["/result"],
+        "services": ["services/followUp.ts"],
+        "realApiEndpoints": ["POST /api/v1/follow-up"],
+        "mockExitCriteria": [
+          "VITE_USE_MOCK=false 时 ResultPage 追问调用真实 POST /api/v1/follow-up",
+          "追问回答追加到页面与 historyStore.follow_ups",
+          "round>3 前端或后端拦截并提示上限",
+          "页面无 [Mock] 残留文案"
+        ]
+      },
+      "externalServices": ["DeepSeek LLM"],
+      "dependencies": ["T-006"],
+      "priority": 7,
+      "rules_files": [
+        "dev-standards/backend-dev.md",
+        "dev-standards/backend-layers.md",
+        "dev-standards/backend-plugin.md"
+      ],
+      "status": "passed",
+      "developer_id": null,
+      "tester_id": null,
+      "retry_count": 0,
+      "blocked": false,
+      "notes": "POST /api/v1/follow-up 已实现；pytest 16 passed；真实 DeepSeek 联调通过（llm_mode=live）。报告：.sdd/test-reports/test-T-007.md",
+      "user_gate": true
+    },
+    {
+      "id": "T-008",
+      "title": "E2E 回归验证与启动文档",
+      "type": "integration",
+      "description": "编写 docs/startup.md（前端 5199、后端 8099、.env 配置说明、VITE_USE_MOCK 切换、LLM_MOCK 说明）。执行全链路 E2E：P01 分析主路径、拒答分支（非对话/辱骂）、P02 复制与追问 3 轮上限、P03 历史 CRUD 与 50 条 FIFO、再分析回流。确认 VITE_USE_MOCK=false + 后端 8099 联调无阻塞。产出 .sdd/test-reports/T-008.md。",
+      "source_feature": "Plan.md 阶段4",
+      "acceptanceCriteria": [
+        "用户按 docs/startup.md 启动前后端后，可完成「首页分析 → 结果页复制与追问 → 历史回看 → 删除记录 → 再分析」全流程且无阻塞 Bug",
+        "用户输入非对话或辱骂内容，全流程拒答分支展示正确，不出现空白页或崩溃",
+        "用户清空历史并重新分析，历史列表行为符合预期（拒答不入库、成功入库、50 条上限）",
+        "docs/startup.md 清晰说明如何配置 .env、如何切换 Mock/真实 API、端口与访问地址"
+      ],
+      "technicalChecks": [
+        "docs/startup.md 存在且包含前端端口 5199、后端端口 8099、VITE_API_BASE_URL=/api、代理说明",
+        "docs/startup.md 说明 DEEPSEEK_API_KEY 写入 backend/.env，LLM_MOCK 降级策略",
+        "VITE_USE_MOCK=false 全链路回归通过",
+        "GET /health 返回 llm_mode 与当前配置一致",
+        "npm run type-check、npm run lint、npm run build 通过",
+        "$PY -m pytest backend/tests 通过",
+        "DeepSeek Key 缺失时 E2E 报告标记 Mock/fallback 验收，不宣称真实 LLM 联调通过"
+      ],
+      "frontendIntegration": {
+        "required": true,
+        "pages": ["/", "/result", "/history"],
+        "services": ["services/analyze.ts", "services/followUp.ts", "stores/history.ts"],
+        "realApiEndpoints": [
+          "GET /health",
+          "POST /api/v1/analyze",
+          "POST /api/v1/follow-up"
+        ],
+        "mockExitCriteria": [
+          "全站 VITE_USE_MOCK=false 下无 Mock 分支被默认命中",
+          "三页主路径与异常分支均可走通"
+        ]
+      },
+      "externalServices": ["DeepSeek LLM"],
+      "dependencies": ["T-007"],
+      "priority": 8,
+      "rules_files": [
+        "dev-standards/backend-dev.md"
+      ],
+      "status": "pending",
+      "developer_id": null,
+      "tester_id": null,
+      "retry_count": 0,
+      "blocked": false,
+      "notes": "docs/startup.md 已编写；API 级 E2E + 构建通过（live LLM）。报告：.sdd/test-reports/test-T-008.md。待用户浏览器全流程门禁。",
+      "user_gate": true
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+.history-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: #fff;
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(0, 0, 0, 0.03);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.history-item:active {
+  background: #fafafa;
+}
+
+.history-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.risk-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.risk-dot.low {
+  background: #22c55e;
+}
+
+.risk-dot.medium {
+  background: #eab308;
+}
+
+.risk-dot.high {
+  background: #ef4444;
+}
+
+.history-risk-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.history-time {
+  margin-left: auto;
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.history-summary {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #4b5563;
+}
